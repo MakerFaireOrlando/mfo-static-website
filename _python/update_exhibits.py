@@ -147,6 +147,26 @@ def getAnswerByName (aDict, id):
     sys.exit(1)
 
 
+# JotForm serializes a checkbox answer either as a list of labels or as a map of
+# option-index -> label ({'2': 'Arduino', '13': 'Education'}), depending on how
+# the submission was saved. A single answer can be a bare string and an
+# unanswered field is None. Always return a plain list of labels.
+def answerToList(answer):
+  if answer is None:
+    return []
+  if isinstance(answer, dict):
+    #the keys are option indexes, so sorting them keeps the form's order
+    try:
+      items = sorted(answer.items(), key=lambda kv: int(kv[0]))
+    except (TypeError, ValueError):
+      items = list(answer.items())
+    values = [v for _, v in items]
+  elif isinstance(answer, str):
+    values = [answer]
+  else:
+    values = list(answer)
+  return [str(v).replace('"', '').strip() for v in values if str(v).strip()]
+
 # save image locally if not exists
 # return local url for each size 
 def processImage(eid, eslug, type, url):
@@ -350,7 +370,7 @@ def export(outputAll):
           fName = "../_exhibits/" + str(eventYear) + "-" +slug + ".md"
 
           viz = False
-          vizAns = getAnswerByName(ans,"visibility")
+          vizAns = answerToList(getAnswerByName(ans,"visibility"))
 
           if vizAns:
             if 'Show on Website' in vizAns:
@@ -386,13 +406,13 @@ def export(outputAll):
             exhibitZone = getAnswerByName(ans,"exhibitZone")
             #note, there could be multiple exhibitZones
 
-          categories      = getAnswerByName(ans,"exhibitCategories")
+          categories      = answerToList(getAnswerByName(ans,"exhibitCategories"))
 
           if isRuckus:
             categories = ["Combat Robots"]
           else:  
             #added july 2025 for Field Trip Day
-            exhibitAvail = getAnswerByName(ans, "exhibitAvailability51")
+            exhibitAvail = getAnswerByName(ans, "exhibitAvailability51") or ""
             ftdText = ""
             if ("Education Day" in exhibitAvail) or ("Field Trip Day" in exhibitAvail):  
               categories.append("Field Trip Day")
